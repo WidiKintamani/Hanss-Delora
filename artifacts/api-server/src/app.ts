@@ -1,28 +1,35 @@
-import express, { type Express, type NextFunction, type Request, type Response } from "express";
+import express, { type Express } from "express";
 import cors from "cors";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { createRequire } from "node:module";
+import type { Options as PinoHttpOptions } from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
+const require = createRequire(import.meta.url);
+const pinoHttp = require("pino-http") as typeof import("pino-http").default;
+
 const app: Express = express();
 
-app.use((req: Request, res: Response, next: NextFunction) => {
-  const startedAt = Date.now();
-  const path = req.originalUrl?.split("?")[0] ?? req.path;
-
-  res.on("finish", () => {
-    logger.info(
-      {
+const httpLoggerOptions: PinoHttpOptions = {
+  logger,
+  serializers: {
+    req(req: IncomingMessage) {
+      return {
+        id: req.id,
         method: req.method,
-        path,
+        url: req.url?.split("?")[0],
+      };
+    },
+    res(res: ServerResponse) {
+      return {
         statusCode: res.statusCode,
-        responseTime: Date.now() - startedAt,
-      },
-      "HTTP request completed",
-    );
-  });
+      };
+    },
+  },
+};
 
-  next();
-});
+app.use(pinoHttp(httpLoggerOptions));
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
