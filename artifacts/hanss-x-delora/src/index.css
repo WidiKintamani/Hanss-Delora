@@ -32,59 +32,59 @@
 }
 
 :root {
-  --background: #f7f7fc;
+  --background: linear-gradient(135deg, #eef0ff 0%, #f7f7fc 50%, #e0e5ff 100%);
   --foreground: #0d0d1a;
-  --card: #ffffff;
+  --card: rgba(255, 255, 255, 0.7);
   --card-foreground: #0d0d1a;
-  --border: #e0e0f0;
-  --input-bg: #f0f0f8;
-  --input: #e0e0f0;
+  --border: rgba(0, 0, 0, 0.05);
+  --input-bg: rgba(240, 240, 248, 0.6);
+  --input: rgba(224, 224, 240, 0.6);
   --ring: #7f77dd;
-  --popover: #ffffff;
+  --popover: rgba(255, 255, 255, 0.8);
   --popover-foreground: #0d0d1a;
   --primary: #7f77dd;
   --primary-foreground: #ffffff;
   --secondary: #f0f0f8;
   --secondary-foreground: #0d0d1a;
-  --muted: #f0f0f8;
+  --muted: rgba(240, 240, 248, 0.6);
   --muted-foreground: #6b6b8a;
   --accent: #7f77dd;
   --accent-foreground: #ffffff;
   --destructive: #e53e3e;
   --destructive-foreground: #ffffff;
-  --surface: #ffffff;
-  --sidebar-bg: #f4f4fb;
-  --sidebar-border: #e0e0f0;
+  --surface: rgba(255, 255, 255, 0.7);
+  --sidebar-bg: rgba(244, 244, 251, 0.6);
+  --sidebar-border: rgba(0, 0, 0, 0.05);
   --text-primary: #0d0d1a;
   --text-secondary: #6b6b8a;
   --font-inter: 'Inter', sans-serif;
-  --radius: 10px;
+  --radius: 16px;
 }
 
 .dark {
-  --background: #0d0d12;
+  --background: linear-gradient(135deg, #1f1a3a 0%, #0d0d12 50%, #1a1636 100%);
   --foreground: #e8e8f0;
-  --card: #13131a;
+  --card: rgba(19, 19, 26, 0.5);
   --card-foreground: #e8e8f0;
-  --border: #1e1e2e;
-  --input-bg: #1a1a24;
-  --input: #2a2a3e;
+  --border: rgba(255, 255, 255, 0.05);
+  --input-bg: rgba(26, 26, 36, 0.5);
+  --input: rgba(42, 42, 62, 0.5);
   --ring: #7f77dd;
-  --popover: #13131a;
+  --popover: rgba(19, 19, 26, 0.8);
   --popover-foreground: #e8e8f0;
   --primary: #7f77dd;
   --primary-foreground: #ffffff;
   --secondary: #1a1a24;
   --secondary-foreground: #e8e8f0;
-  --muted: #1a1a24;
+  --muted: rgba(26, 26, 36, 0.5);
   --muted-foreground: #6b6b8a;
   --accent: #7f77dd;
   --accent-foreground: #ffffff;
   --destructive: #f56565;
   --destructive-foreground: #ffffff;
-  --surface: #13131a;
-  --sidebar-bg: #0f0f18;
-  --sidebar-border: #1e1e2e;
+  --surface: rgba(19, 19, 26, 0.5);
+  --sidebar-bg: rgba(15, 15, 24, 0.6);
+  --sidebar-border: rgba(255, 255, 255, 0.05);
   --text-primary: #e8e8f0;
   --text-secondary: #6b6b8a;
 }
@@ -102,7 +102,10 @@
   }
 
   body {
-    background-color: var(--background);
+    background: var(--background);
+    background-size: 200% 200%;
+    background-attachment: fixed;
+    animation: gradientMove 15s ease infinite;
     color: var(--foreground);
     font-family: var(--font-inter);
     margin: 0;
@@ -121,7 +124,19 @@
       font-size: 16px !important;
     }
   }
+
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
+
+  .will-change-transform {
+    will-change: transform;
+  }
+  .will-change-opacity {
+    will-change: opacity;
+  }
 }
+
 
 @layer utilities {
   .scrollbar-thin {
@@ -158,6 +173,7 @@
     background-color: #7f77dd;
     color: white;
     border-radius: var(--radius);
+    min-height: 48px;
     transition: all 0.08s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
@@ -169,22 +185,38 @@
   .btn-primary:active {
     transform: scale(0.96);
   }
+  .fade-in { opacity: 1; }
 
+  /* Smooth Focus Elements for Web3 Vibe */
+  input:focus, button:focus {
+    outline: none;
+  }
+  
+  .input-surface {
+    background: var(--input-bg);
+    transition: all 0.2s ease;
+  }
+  .input-surface:focus-within {
+    box-shadow: 0 0 0 2px rgba(127, 119, 221, 0.4), 0 4px 15px rgba(127, 119, 221, 0.15);
+    border-color: rgba(127, 119, 221, 0.6) !important;
+  }
+  
   .card-surface {
-    background-color: var(--card);
+    background: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border: 1px solid var(--border);
     border-radius: var(--radius);
   }
 
   .input-surface {
-    background-color: var(--input-bg);
+    background: var(--input-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     color: var(--foreground);
-  }
-
-  .animate-enter > * {
-    opacity: 0;
+    min-height: 44px;
   }
 }
 

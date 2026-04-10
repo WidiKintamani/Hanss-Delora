@@ -5,13 +5,10 @@ import { toRawAmount, fromRawAmount, sanitizeAmount, formatAmount, formatUSD } f
 import { TokenSelector } from '../components/TokenSelector'
 import { ChainSelector } from '../components/ChainSelector'
 import { SwapArrowIcon } from '../components/Icons'
-import { animateEnter, animateQuoteIn } from '../utils/animate'
 
 export function QuotePage() {
   const { address } = useAccount()
   const chainId = useChainId()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const quoteRef = useRef<HTMLDivElement>(null)
 
   const [chains, setChains] = useState<DeloraChain[]>([])
   const [fromChain, setFromChain] = useState<DeloraChain | undefined>()
@@ -24,10 +21,9 @@ export function QuotePage() {
   const [quote, setQuote] = useState<any>(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
   const [quoteError, setQuoteError] = useState('')
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>()
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
-    animateEnter(containerRef.current)
     loadData()
   }, [])
 
@@ -65,7 +61,6 @@ export function QuotePage() {
           slippage: 0.01,
         })
         setQuote(q)
-        animateQuoteIn(quoteRef.current)
       } catch (e) {
         setQuoteError((e as Error).message)
         setQuote(null)
@@ -88,8 +83,8 @@ export function QuotePage() {
   const isCrossChain = fromChain && toChain && fromChain.id !== toChain.id
 
   return (
-    <div ref={containerRef} className="flex flex-col items-center">
-      <div className="animate-card w-full max-w-[480px] space-y-4">
+    <div className="flex flex-col items-center">
+      <div className="w-full max-w-[480px] space-y-4">
         <div>
           <h1 className="text-2xl font-semibold" style={{ color: 'var(--foreground)' }}>Quote Checker</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Check route and pricing without connecting a wallet</p>
@@ -103,24 +98,24 @@ export function QuotePage() {
           <div className="p-5 space-y-3">
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <div className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }}>From chain</div>
+                <div className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>From chain</div>
                 <ChainSelector chains={chains} selected={fromChain} onSelect={c => { setFromChain(c); setFromTokens(getTokensByChain(c.id)); setFromToken(undefined); setQuote(null) }} />
               </div>
               <div className="flex items-center justify-center pt-5">
                 <SwapArrowIcon size={14} active />
               </div>
               <div className="flex-1">
-                <div className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }}>To chain</div>
+                <div className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>To chain</div>
                 <ChainSelector chains={chains} selected={toChain} onSelect={c => { setToChain(c); setToTokens(getTokensByChain(c.id)); setToToken(undefined); setQuote(null) }} />
               </div>
             </div>
 
-            <div className="text-xs text-center py-1" style={{ color: '#7f77dd' }}>
+            <div className="text-sm text-center py-1" style={{ color: '#7f77dd' }}>
               {isCrossChain ? 'Cross-chain bridge quote' : 'Same-chain swap quote'}
             </div>
 
             <div className="rounded-xl p-4 space-y-2" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
-              <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>You send</span>
+              <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>You send</span>
               <div className="flex items-center gap-2">
                 <input type="text" inputMode="decimal" value={amount} onChange={e => handleAmountChange(e.target.value)}
                   placeholder="0.00" className="flex-1 text-2xl font-medium bg-transparent outline-none min-w-0"
@@ -130,7 +125,7 @@ export function QuotePage() {
             </div>
 
             <div className="rounded-xl p-4 space-y-2" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
-              <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
+              <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
               <div className="flex items-center gap-2">
                 <div className="flex-1 text-2xl font-medium" style={{ color: quoteLoading ? 'var(--muted-foreground)' : '#2ecc71', fontSize: 'max(16px, 1.5rem)' }}>
                   {quoteLoading ? '...' : (quote?.outputAmount && toToken) ? formatAmount(fromRawAmount(quote.outputAmount, toToken.decimals)) : '0.00'}
@@ -140,8 +135,8 @@ export function QuotePage() {
             </div>
 
             {quote && !quoteLoading && (
-              <div ref={quoteRef} className="rounded-xl p-4 space-y-3 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
-                <div className="font-medium text-xs uppercase tracking-wider" style={{ color: '#7f77dd' }}>Quote Breakdown</div>
+              <div className="rounded-xl p-4 space-y-3 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
+                <div className="font-medium text-sm uppercase tracking-wider" style={{ color: '#7f77dd' }}>Quote Breakdown</div>
                 {quote.adapter && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Route via</span>

@@ -14,8 +14,9 @@ async function deloraProxyHandler(req: Request, res: Response) {
       "Accept": "application/json",
     };
 
-    if (process.env.DELORA_API_KEY) {
-      headers["x-api-key"] = process.env.DELORA_API_KEY;
+    const apiKey = req.header("x-api-key") || process.env.DELORA_API_KEY;
+    if (apiKey) {
+      headers["x-api-key"] = apiKey;
     }
 
     const response = await fetch(url, {

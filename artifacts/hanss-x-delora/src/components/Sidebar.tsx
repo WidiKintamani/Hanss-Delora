@@ -1,138 +1,110 @@
 import { useState } from 'react'
-import { ConnectButton } from '@rainbow-me/rainbowkit'
 import { useAccount } from 'wagmi'
-import { DashboardIcon, SwapIcon, BridgeIcon, QuoteIcon, HistoryIcon, SettingsIcon, SunIcon, MoonIcon } from './Icons'
+import { DashboardIcon, SwapIcon, BridgeIcon, QuoteIcon, HistoryIcon, SettingsIcon } from './Icons'
 import { TokenLogo } from './TokenLogo'
 
 interface NavItem {
   id: string
   label: string
-  icon: (active: boolean) => JSX.Element
+  icon: (active: boolean) => React.ReactNode
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: (a) => <DashboardIcon active={a} size={18} /> },
-  { id: 'swap', label: 'Swap', icon: (a) => <SwapIcon active={a} size={18} /> },
-  { id: 'bridge', label: 'Bridge', icon: (a) => <BridgeIcon active={a} size={18} /> },
-  { id: 'quote', label: 'Quote Checker', icon: (a) => <QuoteIcon active={a} size={18} /> },
-  { id: 'history', label: 'History', icon: (a) => <HistoryIcon active={a} size={18} /> },
-  { id: 'settings', label: 'Settings', icon: (a) => <SettingsIcon active={a} size={18} /> },
+  { id: 'dashboard', label: 'Dashboard', icon: (a) => <DashboardIcon active={a} size={20} /> },
+  { id: 'swap', label: 'Swap', icon: (a) => <SwapIcon active={a} size={20} /> },
+  { id: 'bridge', label: 'Bridge', icon: (a) => <BridgeIcon active={a} size={20} /> },
+  { id: 'quote', label: 'Quote Checker', icon: (a) => <QuoteIcon active={a} size={20} /> },
+  { id: 'history', label: 'History', icon: (a) => <HistoryIcon active={a} size={20} /> },
+  { id: 'settings', label: 'Settings', icon: (a) => <SettingsIcon active={a} size={20} /> },
 ]
 
 interface SidebarProps {
   activePage: string
   onNavigate: (page: string) => void
-  isDark: boolean
-  onToggleTheme: () => void
   balances?: { symbol: string; balance: string; logoURI?: string; chainName?: string }[]
   balancesLoading?: boolean
+  isOpen?: boolean
+  onClose?: () => void
 }
 
-export function Sidebar({ activePage, onNavigate, isDark, onToggleTheme, balances, balancesLoading }: SidebarProps) {
+export function Sidebar({ activePage, onNavigate, balances, balancesLoading, isOpen, onClose }: SidebarProps) {
   const [assetsOpen, setAssetsOpen] = useState(true)
   const { isConnected } = useAccount()
 
   return (
-    <aside
-      className="hidden md:flex flex-col h-screen fixed left-0 top-0 z-30 w-[240px] shrink-0"
-      style={{ background: 'var(--sidebar-bg)', borderRight: '1px solid var(--sidebar-border)' }}
-    >
-      {/* Logo */}
-      <div className="flex items-center gap-2 px-5 py-6">
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg" style={{ background: '#7f77dd' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M4 6 L12 4 L20 6 L20 12 C20 17 12 21 12 21 C12 21 4 17 4 12 Z" stroke="white" strokeWidth="1.5" fill="none"/>
-            <path d="M8 12 L11 15 L16 9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
-        <div>
-          <div className="font-semibold text-sm leading-tight" style={{ color: 'var(--foreground)' }}>
-            Hanss <span style={{ color: '#7f77dd' }}>X</span> Delora
-          </div>
-          <div className="font-mono text-[10px] leading-tight" style={{ color: '#6b6b8a' }}>
-            powered by delora
-          </div>
-        </div>
-      </div>
+    <>
+      {/* Mobile Backdrop Overlay - strictly glassmorphism backdrop */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm md:hidden transition-all"
+          onClick={onClose}
+        />
+      )}
 
+      {/* Actual Sidebar Window */}
+      <aside
+        className={`fixed left-0 z-50 flex flex-col w-[240px] shrink-0 transform transition-transform duration-300 ease-in-out shadow-xl ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}
+        style={{ top: '64px', height: 'calc(100vh - 64px)', background: 'var(--sidebar-bg)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderRight: '1px solid var(--sidebar-border)' }}
+      >
       {/* Nav */}
-      <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto scrollbar-thin">
-        {NAV_ITEMS.map(item => {
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin">
+        {NAV_ITEMS.map((item, i) => {
           const active = activePage === item.id
           return (
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-left"
+              className="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-[15px] font-medium text-left"
               style={{
-                color: active ? '#7f77dd' : '#6b6b8a',
+                color: active ? '#7f77dd' : 'var(--text-secondary)',
                 background: active ? 'rgba(127,119,221,0.1)' : 'transparent',
               }}
             >
               {item.icon(active)}
               {item.label}
-              {active && (
-                <span className="ml-auto w-1.5 h-1.5 rounded-full" style={{ background: '#7f77dd' }} />
-              )}
             </button>
           )
         })}
 
         {/* Assets */}
         {isConnected && (
-          <div className="mt-4">
+          <div className="mt-6">
             <button
               onClick={() => setAssetsOpen(v => !v)}
-              className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wider"
-              style={{ color: '#6b6b8a' }}
+              className="w-full flex items-center justify-between px-3 py-2 text-[13px] font-bold uppercase tracking-wider transition-opacity hover:opacity-80"
+              style={{ color: 'var(--text-secondary)' }}
             >
               <span>Assets</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ transform: assetsOpen ? 'rotate(180deg)' : '', transition: 'transform 0.2s' }}>
-                <path d="M6 9 L12 15 L18 9" stroke="#6b6b8a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ transform: assetsOpen ? 'rotate(180deg)' : '', transition: 'transform 0.2s' }}>
+                <path d="M6 9 L12 15 L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </button>
             {assetsOpen && (
-              <div className="space-y-0.5 mt-1">
+              <div className="space-y-1 mt-2">
                 {balancesLoading ? (
-                  <div className="px-3 py-2 text-xs" style={{ color: '#6b6b8a' }}>Loading...</div>
+                  <div className="px-3 py-2 text-[14px]" style={{ color: 'var(--text-secondary)' }}>Loading...</div>
                 ) : balances && balances.length > 0 ? (
                   balances.slice(0, 8).map((b, i) => (
-                    <div key={i} className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: 'rgba(127,119,221,0.04)' }}>
-                      <TokenLogo symbol={b.symbol} logoURI={b.logoURI} size={22} />
+                    <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-lg" style={{ background: 'rgba(127,119,221,0.04)' }}>
+                      <TokenLogo symbol={b.symbol} logoURI={b.logoURI} size={24} />
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium truncate" style={{ color: 'var(--foreground)' }}>{b.symbol}</div>
-                        {b.chainName && <div className="text-[10px] truncate" style={{ color: '#6b6b8a' }}>{b.chainName}</div>}
+                        <div className="text-[14px] font-medium truncate" style={{ color: 'var(--foreground)' }}>{b.symbol}</div>
+                        {b.chainName && <div className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{b.chainName}</div>}
                       </div>
-                      <div className="text-xs font-mono" style={{ color: '#6b6b8a' }}>
+                      <div className="text-[14px] font-mono" style={{ color: 'var(--text-secondary)' }}>
                         {parseFloat(b.balance).toFixed(4)}
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="px-3 py-2 text-xs" style={{ color: '#6b6b8a' }}>No assets found</div>
+                  <div className="px-3 py-2 text-[14px]" style={{ color: 'var(--text-secondary)' }}>No assets found</div>
                 )}
               </div>
             )}
           </div>
         )}
       </nav>
-
-      {/* Bottom */}
-      <div className="p-4 border-t space-y-3" style={{ borderColor: 'var(--sidebar-border)' }}>
-        <ConnectButton
-          chainStatus="icon"
-          accountStatus="avatar"
-          showBalance={false}
-        />
-        <button
-          onClick={onToggleTheme}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all hover:opacity-80"
-          style={{ background: 'var(--input-bg)', color: 'var(--muted-foreground)', border: '1px solid var(--border)' }}
-        >
-          {isDark ? <SunIcon size={14} /> : <MoonIcon size={14} />}
-          {isDark ? 'Light Mode' : 'Dark Mode'}
-        </button>
-      </div>
     </aside>
+    </>
   )
 }

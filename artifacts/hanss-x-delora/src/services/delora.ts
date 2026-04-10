@@ -56,10 +56,14 @@ export interface DeloraQuote {
   priceImpact?: number
 }
 
+const getHeaders = () => ({
+  'x-api-key': import.meta.env.VITE_DELORA_API_KEY || ''
+})
+
 export const fetchChains = async (): Promise<DeloraChain[]> => {
   if (cachedChains) return cachedChains
   try {
-    const res = await fetch(`${API_URL}/chains`)
+    const res = await fetch(`${API_URL}/chains`, { headers: getHeaders() })
     if (!res.ok) return []
     const data = await res.json()
     cachedChains = data.chains || []
@@ -72,7 +76,7 @@ export const fetchChains = async (): Promise<DeloraChain[]> => {
 export const fetchTokens = async (): Promise<Record<string, DeloraToken[]>> => {
   if (cachedTokens) return cachedTokens
   try {
-    const res = await fetch(`${API_URL}/tokens?chainTypes=EVM`)
+    const res = await fetch(`${API_URL}/tokens?chainTypes=EVM`, { headers: getHeaders() })
     if (!res.ok) return {}
     cachedTokens = await res.json()
     return cachedTokens!
@@ -105,14 +109,14 @@ export const fetchQuote = async (params: FetchQuoteParams): Promise<DeloraQuote>
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null) query.append(key, String(value))
   }
-  const res = await fetch(`${API_URL}/quotes?${query.toString()}`)
+  const res = await fetch(`${API_URL}/quotes?${query.toString()}`, { headers: getHeaders() })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
     const messages: Record<number, string> = {
       400: (err as { message?: string }).message || 'Invalid parameters.',
-      422: 'No route found for this pair.',
+      422: (err as { message?: string }).message || 'No route found for this pair.',
       429: 'Rate limit reached. Please wait.',
-      500: 'Delora API error. Try again.'
+      500: (err as { message?: string }).message || 'Delora API error. Try again.'
     }
     throw new Error(messages[res.status] || 'Unknown error.')
   }

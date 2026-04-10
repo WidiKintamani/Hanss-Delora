@@ -8,7 +8,9 @@ import { useNetworkGuard } from '../hooks/useNetworkGuard'
 import { TokenSelector } from '../components/TokenSelector'
 import { ChainSelector } from '../components/ChainSelector'
 import { SwapArrowIcon, GearIcon } from '../components/Icons'
-import { animateEnter, animateQuoteIn, animateRotate } from '../utils/animate'
+import { Skeleton } from '../components/Skeleton'
+import { toast } from 'sonner'
+import type { DeloraQuote } from '../services/delora'
 
 interface SwapPageProps {
   slippage: number
@@ -20,10 +22,6 @@ export function SwapPage({ slippage }: SwapPageProps) {
   const { sendTransactionAsync } = useSendTransaction()
   const publicClient = usePublicClient()
   const { ensureCorrectNetwork } = useNetworkGuard()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const quoteRef = useRef<HTMLDivElement>(null)
-  const arrowRef = useRef<HTMLButtonElement>(null)
-
   const [chains, setChains] = useState<DeloraChain[]>([])
   const [selectedChain, setSelectedChain] = useState<DeloraChain | undefined>()
   const [tokens, setTokens] = useState<DeloraToken[]>([])
@@ -33,17 +31,16 @@ export function SwapPage({ slippage }: SwapPageProps) {
   const [toAmount, setToAmount] = useState('')
   const [fromBalance, setFromBalance] = useState('0')
   const [toBalance, setToBalance] = useState('0')
-  const [quote, setQuote] = useState<any>(null)
+  const [quote, setQuote] = useState<DeloraQuote | null>(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
   const [quoteError, setQuoteError] = useState('')
   const [swapping, setSwapping] = useState(false)
   const [txHash, setTxHash] = useState('')
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>()
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
-    animateEnter(containerRef.current)
     loadData()
   }, [])
 
@@ -107,16 +104,21 @@ export function SwapPage({ slippage }: SwapPageProps) {
         if (q.outputAmount && toToken) {
           setToAmount(formatAmount(fromRawAmount(q.outputAmount, toToken.decimals)))
         }
-        animateQuoteIn(quoteRef.current)
       } catch (e) {
-        setQuoteError((e as Error).message)
+        const msg = (e as Error).message
+        setQuoteError(msg)
         setQuote(null)
         setToAmount('')
+        toast.error(msg)
       } finally {
         setQuoteLoading(false)
       }
     }, 600)
   }, [fromToken, toToken, selectedChain, address, slippage])
+
+  useEffect(() => {
+    if (fromAmount) fetchQuoteDebounced(fromAmount)
+  }, [fetchQuoteDebounced, fromAmount])
 
   const handleAmountChange = (v: string) => {
     const clean = sanitizeAmount(v)
@@ -125,11 +127,9 @@ export function SwapPage({ slippage }: SwapPageProps) {
     setToAmount('')
     setQuoteError('')
     setError('')
-    fetchQuoteDebounced(clean)
   }
 
   const handleFlip = () => {
-    animateRotate(arrowRef.current, 180)
     const tmp = fromToken
     setFromToken(toToken)
     setToToken(tmp)
@@ -144,7 +144,6 @@ export function SwapPage({ slippage }: SwapPageProps) {
     if (!bal || isNaN(bal)) return
     const amt = (bal * pct / 100).toFixed(6)
     setFromAmount(amt)
-    fetchQuoteDebounced(amt)
   }
 
   const handleSwap = async () => {
@@ -208,6 +207,7 @@ export function SwapPage({ slippage }: SwapPageProps) {
 
       setTxHash(hash)
       setSuccess(true)
+      toast.success('Swap initiated successfully!')
 
       if (publicClient) {
         publicClient.waitForTransactionReceipt({ hash: hash as `0x${string}` }).then(() => {
@@ -218,7 +218,9 @@ export function SwapPage({ slippage }: SwapPageProps) {
       }
     } catch (e) {
       const msg = (e as Error).message || 'Transaction failed.'
-      setError(msg.length > 120 ? msg.slice(0, 120) + '...' : msg)
+      const shortMsg = msg.length > 120 ? msg.slice(0, 120) + '...' : msg
+      setError(shortMsg)
+      toast.error(shortMsg)
     } finally {
       setSwapping(false)
     }
@@ -228,8 +230,8 @@ export function SwapPage({ slippage }: SwapPageProps) {
   const impactColor = priceImpact < 1 ? '#2ecc71' : priceImpact < 3 ? '#f39c12' : '#e74c3c'
 
   return (
-    <div ref={containerRef} className="flex flex-col items-center">
-      <div className="animate-card w-full max-w-[480px] space-y-4">
+    <div className="flex flex-col items-center">
+      <div className="w-full max-w-[480px] space-y-4">
         <div>
           <h1 className="text-2xl font-semibold" style={{ color: 'var(--foreground)' }}>Swap</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Swap tokens on the same chain</p>
@@ -253,8 +255,8 @@ export function SwapPage({ slippage }: SwapPageProps) {
           <div className="p-5 space-y-2">
             <div className="rounded-xl p-4 space-y-3" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>You pay</span>
-                <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Balance: {parseFloat(fromBalance).toFixed(6)} {fromToken?.symbol || ''}</span>
+                <span className="text-sm font-medium" style={{ color: 'var(--muted-foreground)' }}>You pay</span>
+                <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Balance: {parseFloat(fromBalance).toFixed(6)} {fromToken?.symbol || ''}</span>
               </div>
               {parseFloat(fromBalance) > 0 && (
                 <div className="flex gap-1">
@@ -276,7 +278,7 @@ export function SwapPage({ slippage }: SwapPageProps) {
             </div>
 
             <div className="flex justify-center -my-1 relative z-10">
-              <button ref={arrowRef} onClick={handleFlip}
+              <button onClick={handleFlip}
                 className="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:scale-105"
                 style={{ background: 'var(--card)', border: '2px solid var(--border)' }}>
                 <SwapArrowIcon size={16} active />
@@ -285,19 +287,19 @@ export function SwapPage({ slippage }: SwapPageProps) {
 
             <div className="rounded-xl p-4 space-y-3" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
-                <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Balance: {parseFloat(toBalance).toFixed(6)} {toToken?.symbol || ''}</span>
+                <span className="text-sm font-medium" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
+                <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Balance: {parseFloat(toBalance).toFixed(6)} {toToken?.symbol || ''}</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex-1 text-2xl font-medium" style={{ color: quoteLoading ? 'var(--muted-foreground)' : 'var(--foreground)', fontSize: 'max(16px, 1.5rem)' }}>
-                  {quoteLoading ? '...' : toAmount || '0.00'}
+                <div className="flex-1 text-2xl font-medium min-w-[50%]" style={{ color: quoteLoading ? 'var(--muted-foreground)' : 'var(--foreground)', fontSize: 'max(16px, 1.5rem)' }}>
+                  {quoteLoading ? <Skeleton className="h-8 w-full" /> : toAmount || '0.00'}
                 </div>
                 <TokenSelector tokens={tokens} selected={toToken} onSelect={t => { setToToken(t); setQuote(null); setQuoteError('') }} />
               </div>
             </div>
 
             {quote && !quoteLoading && (
-              <div ref={quoteRef} className="rounded-xl p-4 space-y-2 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
+              <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
                 {quote.adapter && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Route via</span>

@@ -7,8 +7,9 @@ import { addHistoryEntry, updateHistoryEntry } from '../utils/history'
 import { useNetworkGuard } from '../hooks/useNetworkGuard'
 import { TokenSelector } from '../components/TokenSelector'
 import { ChainSelector } from '../components/ChainSelector'
-import { SwapArrowIcon } from '../components/Icons'
-import { animateEnter, animateQuoteIn } from '../utils/animate'
+import { SwapArrowIcon, GearIcon } from '../components/Icons'
+import { toast } from 'sonner'
+import type { DeloraQuote } from '../services/delora'
 
 interface BridgePageProps {
   slippage: number
@@ -20,8 +21,6 @@ export function BridgePage({ slippage }: BridgePageProps) {
   const { sendTransactionAsync } = useSendTransaction()
   const publicClient = usePublicClient()
   const { ensureCorrectNetwork } = useNetworkGuard()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const quoteRef = useRef<HTMLDivElement>(null)
 
   const [chains, setChains] = useState<DeloraChain[]>([])
   const [fromChain, setFromChain] = useState<DeloraChain | undefined>()
@@ -33,17 +32,16 @@ export function BridgePage({ slippage }: BridgePageProps) {
   const [fromAmount, setFromAmount] = useState('')
   const [toAmount, setToAmount] = useState('')
   const [fromBalance, setFromBalance] = useState('0')
-  const [quote, setQuote] = useState<any>(null)
+  const [quote, setQuote] = useState<DeloraQuote | null>(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
   const [quoteError, setQuoteError] = useState('')
   const [bridging, setBridging] = useState(false)
   const [txHash, setTxHash] = useState('')
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>()
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
-    animateEnter(containerRef.current)
     loadData()
   }, [])
 
@@ -90,16 +88,21 @@ export function BridgePage({ slippage }: BridgePageProps) {
         })
         setQuote(q)
         if (q.outputAmount && toToken) setToAmount(formatAmount(fromRawAmount(q.outputAmount, toToken.decimals)))
-        animateQuoteIn(quoteRef.current)
       } catch (e) {
-        setQuoteError((e as Error).message)
+        const msg = (e as Error).message
+        setQuoteError(msg)
         setQuote(null)
         setToAmount('')
+        toast.error(msg)
       } finally {
         setQuoteLoading(false)
       }
     }, 600)
   }, [fromToken, toToken, fromChain, toChain, address, slippage])
+
+  useEffect(() => {
+    if (fromAmount) fetchQuoteDebounced(fromAmount)
+  }, [fetchQuoteDebounced, fromAmount])
 
   const handleAmountChange = (v: string) => {
     const clean = sanitizeAmount(v)
@@ -108,7 +111,6 @@ export function BridgePage({ slippage }: BridgePageProps) {
     setToAmount('')
     setQuoteError('')
     setError('')
-    fetchQuoteDebounced(clean)
   }
 
   const handlePercent = (pct: number) => {
@@ -116,7 +118,6 @@ export function BridgePage({ slippage }: BridgePageProps) {
     if (!bal || isNaN(bal)) return
     const amt = (bal * pct / 100).toFixed(6)
     setFromAmount(amt)
-    fetchQuoteDebounced(amt)
   }
 
   const handleBridge = async () => {
@@ -162,6 +163,7 @@ export function BridgePage({ slippage }: BridgePageProps) {
 
       setTxHash(hash)
       setSuccess(true)
+      toast.success('Bridge initiated successfully!')
 
       if (publicClient) {
         publicClient.waitForTransactionReceipt({ hash: hash as `0x${string}` }).then(() => {
@@ -170,7 +172,9 @@ export function BridgePage({ slippage }: BridgePageProps) {
       }
     } catch (e) {
       const msg = (e as Error).message || 'Transaction failed.'
-      setError(msg.length > 120 ? msg.slice(0, 120) + '...' : msg)
+      const shortMsg = msg.length > 120 ? msg.slice(0, 120) + '...' : msg
+      setError(shortMsg)
+      toast.error(shortMsg)
     } finally {
       setBridging(false)
     }
@@ -181,8 +185,8 @@ export function BridgePage({ slippage }: BridgePageProps) {
   const impactColor = priceImpact < 1 ? '#2ecc71' : priceImpact < 3 ? '#f39c12' : '#e74c3c'
 
   return (
-    <div ref={containerRef} className="flex flex-col items-center">
-      <div className="animate-card w-full max-w-[480px] space-y-4">
+    <div className="flex flex-col items-center">
+      <div className="w-full max-w-[480px] space-y-4">
         <div>
           <h1 className="text-2xl font-semibold" style={{ color: 'var(--foreground)' }}>Bridge</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Bridge tokens across chains</p>
@@ -196,22 +200,22 @@ export function BridgePage({ slippage }: BridgePageProps) {
           <div className="p-5 space-y-2">
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <div className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }}>From chain</div>
+                <div className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>From chain</div>
                 <ChainSelector chains={chains} selected={fromChain} onSelect={c => { setFromChain(c); setFromTokens(getTokensByChain(c.id)); setFromToken(undefined); setQuote(null) }} />
               </div>
               <div className="flex items-center justify-center pt-5">
                 <SwapArrowIcon size={16} active />
               </div>
               <div className="flex-1">
-                <div className="text-xs mb-1" style={{ color: 'var(--muted-foreground)' }}>To chain</div>
+                <div className="text-sm mb-1" style={{ color: 'var(--muted-foreground)' }}>To chain</div>
                 <ChainSelector chains={chains} selected={toChain} onSelect={c => { setToChain(c); setToTokens(getTokensByChain(c.id)); setToToken(undefined); setQuote(null) }} />
               </div>
             </div>
 
             <div className="rounded-xl p-4 space-y-3" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>You send</span>
-                <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>Balance: {parseFloat(fromBalance).toFixed(6)} {fromToken?.symbol || ''}</span>
+                <span className="text-sm font-medium" style={{ color: 'var(--muted-foreground)' }}>You send</span>
+                <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>Balance: {parseFloat(fromBalance).toFixed(6)} {fromToken?.symbol || ''}</span>
               </div>
               {parseFloat(fromBalance) > 0 && (
                 <div className="flex gap-1">
@@ -234,14 +238,14 @@ export function BridgePage({ slippage }: BridgePageProps) {
 
             {estimatedMins && (
               <div className="flex justify-center">
-                <span className="px-3 py-1 rounded-full text-xs" style={{ background: 'rgba(127,119,221,0.15)', color: '#7f77dd' }}>
+                <span className="px-3 py-1 rounded-full text-sm" style={{ background: 'rgba(127,119,221,0.15)', color: '#7f77dd' }}>
                   Est. {estimatedMins} min
                 </span>
               </div>
             )}
 
             <div className="rounded-xl p-4 space-y-3" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
-              <span className="text-xs font-medium" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
+              <span className="text-sm font-medium" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
               <div className="flex items-center gap-2">
                 <div className="flex-1 text-2xl font-medium" style={{ color: quoteLoading ? 'var(--muted-foreground)' : 'var(--foreground)', fontSize: 'max(16px, 1.5rem)' }}>
                   {quoteLoading ? '...' : toAmount || '0.00'}
@@ -251,7 +255,7 @@ export function BridgePage({ slippage }: BridgePageProps) {
             </div>
 
             {quote && !quoteLoading && (
-              <div ref={quoteRef} className="rounded-xl p-4 space-y-2 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
+              <div className="rounded-xl p-4 space-y-2 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
                 {quote.adapter && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Route via</span>

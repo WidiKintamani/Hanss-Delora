@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useAccount } from 'wagmi'
-import { animateEnter } from '../utils/animate'
 
 interface SettingsPageProps {
   isDark: boolean
@@ -11,13 +10,8 @@ interface SettingsPageProps {
 
 export function SettingsPage({ isDark, onToggleTheme, slippage, onSlippageChange }: SettingsPageProps) {
   const { address, isConnected } = useAccount()
-  const containerRef = useRef<HTMLDivElement>(null)
   const [slippageInput, setSlippageInput] = useState(String(slippage * 100))
   const [slippageError, setSlippageError] = useState('')
-
-  useEffect(() => {
-    animateEnter(containerRef.current)
-  }, [])
 
   const handleSlippageSave = () => {
     const val = parseFloat(slippageInput)
@@ -38,13 +32,13 @@ export function SettingsPage({ isDark, onToggleTheme, slippage, onSlippageChange
   ]
 
   return (
-    <div ref={containerRef} className="space-y-6 max-w-xl">
-      <div className="animate-card">
+    <div className="space-y-6 max-w-xl">
+      <div>
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--foreground)' }}>Settings</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>Preferences and app information</p>
       </div>
 
-      <div className="animate-card rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+      <div className="rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
         <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
           <h2 className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Preferences</h2>
         </div>
@@ -90,7 +84,7 @@ export function SettingsPage({ isDark, onToggleTheme, slippage, onSlippageChange
         </div>
       </div>
 
-      <div className="animate-card rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+      <div className="rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
         <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
           <h2 className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>About</h2>
         </div>
@@ -127,7 +121,7 @@ export function SettingsPage({ isDark, onToggleTheme, slippage, onSlippageChange
       </div>
 
       {isConnected && address && (
-        <div className="animate-card rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
+        <div className="rounded-xl overflow-hidden" style={{ background: 'var(--card)', border: '1px solid var(--border)' }}>
           <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
             <h2 className="font-semibold text-sm" style={{ color: 'var(--foreground)' }}>Connected Wallet</h2>
           </div>

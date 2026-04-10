@@ -33,24 +33,27 @@ const config = getDefaultConfig({
 
 const queryClient = new QueryClient()
 
+import { AppProvider, useAppContext } from './context/AppContext'
+
+function RainbowApp({ children }: { children: React.ReactNode }) {
+  const { isDark } = useAppContext()
+  return (
+    <RainbowKitProvider theme={isDark ? darkTheme({ accentColor: '#7f77dd', accentColorForeground: 'white' }) : lightTheme({ accentColor: '#7f77dd', accentColorForeground: 'white' })}>
+      {children}
+    </RainbowKitProvider>
+  )
+}
+
 function Root() {
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    const saved = localStorage.getItem('hanss-theme')
-    return saved ? saved === 'dark' : true
-  })
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark)
-    localStorage.setItem('hanss-theme', isDark ? 'dark' : 'light')
-  }, [isDark])
-
   return (
     <ErrorBoundary>
       <WagmiProvider config={config}>
         <QueryClientProvider client={queryClient}>
-          <RainbowKitProvider theme={isDark ? darkTheme({ accentColor: '#7f77dd', accentColorForeground: 'white' }) : lightTheme({ accentColor: '#7f77dd', accentColorForeground: 'white' })}>
-            <App isDark={isDark} setIsDark={setIsDark} />
-          </RainbowKitProvider>
+          <AppProvider>
+            <RainbowApp>
+              <App />
+            </RainbowApp>
+          </AppProvider>
         </QueryClientProvider>
       </WagmiProvider>
     </ErrorBoundary>
