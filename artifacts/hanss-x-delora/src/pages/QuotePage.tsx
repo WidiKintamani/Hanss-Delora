@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useAccount, useChainId } from 'wagmi'
-import { fetchChains, fetchTokens, getTokensByChain, fetchQuote, type DeloraChain, type DeloraToken } from '../services/delora'
-import { toRawAmount, sanitizeAmount, formatAmount, formatUSD } from '../utils/amounts'
+import { fetchChains, fetchTokens, getTokensByChain, fetchQuote, getGasFeeUsd, getTotalFeeUsd, type DeloraChain, type DeloraToken } from '../services/delora'
+import { toRawAmount, fromRawAmount, sanitizeAmount, formatAmount, formatUSD } from '../utils/amounts'
 import { TokenSelector } from '../components/TokenSelector'
 import { ChainSelector } from '../components/ChainSelector'
 import { SwapArrowIcon } from '../components/Icons'
@@ -133,7 +133,7 @@ export function QuotePage() {
               <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>You receive</span>
               <div className="flex items-center gap-2">
                 <div className="flex-1 text-2xl font-medium" style={{ color: quoteLoading ? 'var(--muted-foreground)' : '#2ecc71', fontSize: 'max(16px, 1.5rem)' }}>
-                  {quoteLoading ? '...' : quote ? formatAmount(quote.destinationAmount || '0') : '0.00'}
+                  {quoteLoading ? '...' : (quote?.outputAmount && toToken) ? formatAmount(fromRawAmount(quote.outputAmount, toToken.decimals)) : '0.00'}
                 </div>
                 <TokenSelector tokens={toTokens} selected={toToken} onSelect={t => { setToToken(t); setQuote(null); setQuoteError('') }} />
               </div>
@@ -142,34 +142,34 @@ export function QuotePage() {
             {quote && !quoteLoading && (
               <div ref={quoteRef} className="rounded-xl p-4 space-y-3 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
                 <div className="font-medium text-xs uppercase tracking-wider" style={{ color: '#7f77dd' }}>Quote Breakdown</div>
-                {quote.steps?.length > 0 && (
+                {quote.adapter && (
                   <div className="flex justify-between">
-                    <span style={{ color: 'var(--muted-foreground)' }}>Route</span>
-                    <span style={{ color: 'var(--foreground)' }}>{quote.steps.map((s: any) => s.toolDetails?.name || s.tool).filter(Boolean).join(' > ')}</span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>Route via</span>
+                    <span style={{ color: 'var(--foreground)' }}>{quote.adapter}</span>
                   </div>
                 )}
-                {quote.originAmount && fromToken && (
+                {quote.inputAmount && fromToken && (
                   <div className="flex justify-between">
-                    <span style={{ color: 'var(--muted-foreground)' }}>Origin amount</span>
-                    <span style={{ color: 'var(--foreground)' }}>{formatAmount(quote.originAmount)} {fromToken.symbol}</span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>You send</span>
+                    <span style={{ color: 'var(--foreground)' }}>{formatAmount(fromRawAmount(quote.inputAmount, fromToken.decimals))} {fromToken.symbol}</span>
                   </div>
                 )}
-                {quote.destinationAmount && toToken && (
+                {quote.outputAmount && toToken && (
                   <div className="flex justify-between">
-                    <span style={{ color: 'var(--muted-foreground)' }}>Destination amount</span>
-                    <span style={{ color: '#2ecc71' }}>{formatAmount(quote.destinationAmount)} {toToken.symbol}</span>
+                    <span style={{ color: 'var(--muted-foreground)' }}>You receive</span>
+                    <span style={{ color: '#2ecc71' }}>{formatAmount(fromRawAmount(quote.outputAmount, toToken.decimals))} {toToken.symbol}</span>
                   </div>
                 )}
-                {quote.fees?.totalFeeUSD !== undefined && (
+                {getTotalFeeUsd(quote) !== undefined && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Total fee</span>
-                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(quote.fees.totalFeeUSD)}</span>
+                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(getTotalFeeUsd(quote)!)}</span>
                   </div>
                 )}
-                {quote.fees?.gasFeeUSD !== undefined && (
+                {getGasFeeUsd(quote) !== undefined && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Gas fee</span>
-                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(quote.fees.gasFeeUSD)}</span>
+                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(getGasFeeUsd(quote)!)}</span>
                   </div>
                 )}
                 {quote.priceImpact !== undefined && (

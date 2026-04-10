@@ -23,24 +23,37 @@ export interface DeloraToken {
   chainId?: number
 }
 
+export interface DeloraFeeBreakdown {
+  type: string
+  amount: string
+  currencySymbol: string
+  currencyAddress: string
+  chainId: number
+  decimals: number
+  amountUsd?: string
+}
+
 export interface DeloraQuote {
-  originCurrency?: { address: string; symbol: string; decimals: number }
-  destinationCurrency?: { address: string; symbol: string; decimals: number }
-  originAmount?: string
-  destinationAmount?: string
-  fees?: { totalFeeUSD?: number; gasFeeUSD?: number }
-  priceImpact?: number
-  route?: string
-  steps?: { tool?: string; toolDetails?: { name?: string } }[]
+  inputAmount?: string
+  outputAmount?: string
+  adapter?: string
+  fees?: {
+    total?: { amount: string; currencySymbol: string; decimals: number; amountUsd?: string }
+    breakdown?: DeloraFeeBreakdown[]
+    totalUsd?: string
+  }
+  gas?: { maxFeePerGas?: string; maxPriorityFeePerGas?: string }
   calldata?: {
     to: string
     data: string
     value: string
-    chainId: number
+    chainId?: number
     from?: string
     allowanceTarget?: string
   }
+  steps?: { tool?: string; toolDetails?: { name?: string } }[]
   estimatedTime?: number
+  priceImpact?: number
 }
 
 export const fetchChains = async (): Promise<DeloraChain[]> => {
@@ -104,4 +117,13 @@ export const fetchQuote = async (params: FetchQuoteParams): Promise<DeloraQuote>
     throw new Error(messages[res.status] || 'Unknown error.')
   }
   return res.json()
+}
+
+export const getGasFeeUsd = (quote: DeloraQuote): string | undefined => {
+  const gasFee = quote.fees?.breakdown?.find(b => b.type === 'gas')
+  return gasFee?.amountUsd
+}
+
+export const getTotalFeeUsd = (quote: DeloraQuote): string | undefined => {
+  return quote.fees?.totalUsd
 }

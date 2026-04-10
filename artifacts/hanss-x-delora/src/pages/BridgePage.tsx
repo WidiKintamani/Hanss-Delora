@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useAccount, useChainId, useSendTransaction, usePublicClient } from 'wagmi'
-import { fetchChains, fetchTokens, getTokensByChain, fetchQuote, type DeloraChain, type DeloraToken } from '../services/delora'
+import { fetchChains, fetchTokens, getTokensByChain, fetchQuote, getGasFeeUsd, getTotalFeeUsd, type DeloraChain, type DeloraToken } from '../services/delora'
 import { fetchTokenBalance } from '../services/balanceService'
-import { toRawAmount, sanitizeAmount, formatAmount, formatUSD } from '../utils/amounts'
+import { toRawAmount, fromRawAmount, sanitizeAmount, formatAmount, formatUSD } from '../utils/amounts'
 import { addHistoryEntry, updateHistoryEntry } from '../utils/history'
 import { useNetworkGuard } from '../hooks/useNetworkGuard'
 import { TokenSelector } from '../components/TokenSelector'
@@ -89,7 +89,7 @@ export function BridgePage({ slippage }: BridgePageProps) {
           slippage,
         })
         setQuote(q)
-        if (q.destinationAmount) setToAmount(formatAmount(q.destinationAmount))
+        if (q.outputAmount && toToken) setToAmount(formatAmount(fromRawAmount(q.outputAmount, toToken.decimals)))
         animateQuoteIn(quoteRef.current)
       } catch (e) {
         setQuoteError((e as Error).message)
@@ -252,22 +252,22 @@ export function BridgePage({ slippage }: BridgePageProps) {
 
             {quote && !quoteLoading && (
               <div ref={quoteRef} className="rounded-xl p-4 space-y-2 text-sm" style={{ background: 'rgba(127,119,221,0.07)', border: '1px solid rgba(127,119,221,0.2)' }}>
-                {quote.steps?.[0]?.toolDetails?.name && (
+                {quote.adapter && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Route via</span>
-                    <span style={{ color: 'var(--foreground)' }}>{quote.steps[0].toolDetails.name}</span>
+                    <span style={{ color: 'var(--foreground)' }}>{quote.adapter}</span>
                   </div>
                 )}
-                {quote.fees?.totalFeeUSD !== undefined && (
+                {getTotalFeeUsd(quote) !== undefined && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Total fee</span>
-                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(quote.fees.totalFeeUSD)}</span>
+                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(getTotalFeeUsd(quote)!)}</span>
                   </div>
                 )}
-                {quote.fees?.gasFeeUSD !== undefined && (
+                {getGasFeeUsd(quote) !== undefined && (
                   <div className="flex justify-between">
                     <span style={{ color: 'var(--muted-foreground)' }}>Gas fee</span>
-                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(quote.fees.gasFeeUSD)}</span>
+                    <span style={{ color: 'var(--foreground)' }}>${formatUSD(getGasFeeUsd(quote)!)}</span>
                   </div>
                 )}
                 {quote.priceImpact !== undefined && (
